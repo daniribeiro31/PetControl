@@ -1,3 +1,4 @@
+
 # PetControl
 
 Sistema de Gestão de Resgate e Adoção Animal.
@@ -8,48 +9,104 @@ O PetControl é um sistema desenvolvido para a ONG Patinhas do Bem, localizada e
 
 O projeto faz parte da disciplina Projeto Integrador Extensionista II (PIE II), do curso Superior Tecnológico em Análise e Desenvolvimento de Sistemas.
 
-## Objetivo da Atividade 1
-
-- Criar a estrutura inicial do projeto com Vite+.
-- Configurar o backend com Node.js e Express.
-- Implementar a rota GET /api/health.
-- Estabelecer a comunicação entre frontend e backend.
-- Exibir o status da API na página inicial.
-- Versionar o projeto com Git e GitHub.
-
 ## Tecnologias utilizadas
 
 - HTML5
 - CSS3
 - JavaScript
-- Vite+
+- Vite
 - Node.js
 - Express
 - MySQL
+- bcrypt
+- JSON Web Token (JWT)
+- dotenv
 - pnpm
 - Git e GitHub
 
-## Como executar o projeto
-
-### Pré-requisitos
+## Pré-requisitos
 
 - Node.js
 - pnpm
 - Git
+- MySQL Server
+- MySQL Workbench ou outro cliente MySQL
 
-### 1. Instalar as dependências
+## Como executar o projeto
+
+### 1. Clonar o repositório
+
+```bash
+git clone https://github.com/daniribeiro31/PetControl.git
+cd PetControl
+```
+
+### 2. Instalar as dependências
 
 ```bash
 pnpm install
 ```
 
-### 2. Configurar as variáveis de ambiente
+Caso o pnpm bloqueie a instalação do bcrypt, execute:
 
-Crie um arquivo .env na raiz do projeto utilizando o arquivo .env.example como referência.
+```bash
+pnpm approve-builds
+```
 
-### 3. Iniciar o backend
+Selecione o bcrypt e confirme a autorização.
 
-Em um terminal, execute:
+### 3. Configurar o banco de dados
+
+No MySQL Workbench, utilizando uma conta administrativa:
+
+1. Abra e execute o arquivo database/schema.sql.
+2. Abra e execute o arquivo database/seed.sql.
+
+Atenção: o arquivo schema.sql recria o banco petcontrol,
+apagando os registros existentes. Execute-o apenas em
+uma instalação nova ou após realizar um backup.
+
+Crie um usuário para a aplicação, caso ainda não exista:
+
+```sql
+CREATE USER 'petcontrol_app'@'localhost'
+IDENTIFIED BY 'SUA_SENHA_AQUI';
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON petcontrol.*
+TO 'petcontrol_app'@'localhost';
+```
+
+Substitua SUA_SENHA_AQUI por uma senha de sua escolha.
+
+### 4. Configurar as variáveis de ambiente
+
+Copie o arquivo .env.example e renomeie a cópia para .env.
+
+Preencha as configurações:
+
+```env
+PORT=3000
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=petcontrol_app
+DB_PASSWORD=SUA_SENHA_AQUI
+DB_NAME=petcontrol
+JWT_SECRET=SUA_CHAVE_SECRETA_AQUI
+JWT_EXPIRES_IN=8h
+```
+
+Para gerar uma chave secreta JWT, execute:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Copie a chave gerada para o campo JWT_SECRET do arquivo .env.
+
+### 5. Iniciar o backend
+
+No primeiro terminal, execute:
 
 ```bash
 pnpm run api
@@ -59,7 +116,7 @@ A API estará disponível em:
 
 http://localhost:3000
 
-### 4. Iniciar o frontend
+### 6. Iniciar o frontend
 
 Em outro terminal, execute:
 
@@ -71,32 +128,94 @@ Acesse no navegador:
 
 http://localhost:5173
 
-### 5. Verificar o funcionamento
+## Usuários de demonstração
 
-A página inicial deverá exibir o nome PetControl e o status da API, acompanhado de data e hora.
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Voluntário | voluntario@petcontrol.com | PetControl@123 |
+| Coordenador | coordenador@petcontrol.com | PetControl@123 |
+
+As credenciais são fictícias e destinadas exclusivamente
+a testes e demonstrações acadêmicas.
+
+## Como testar o sistema
+
+1. Acesse a tela de login.
+2. Selecione o perfil Voluntário.
+3. Informe o e-mail e a senha de demonstração.
+4. Cadastre um animal utilizando dados fictícios.
+5. Verifique o animal na listagem.
+6. Clique em Sair.
+7. Entre com o perfil Coordenador.
+8. Verifique a listagem de animais cadastrados.
+
+O perfil Coordenador possui acesso à listagem, enquanto
+o perfil Voluntário pode cadastrar e visualizar animais.
 
 ## Rotas da API
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| GET | /api/health | Verifica o funcionamento da API |
-| GET | /api/db-test | Testa a conexão com o MySQL |
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| GET | /api/health | Verifica o funcionamento da API | Público |
+| GET | /api/db-test | Testa a conexão com o MySQL | Público |
+| POST | /api/auth/login | Autenticação de usuários | Público |
+| GET | /api/animais | Lista os animais cadastrados | Autenticado |
+| POST | /api/animais | Cadastra um animal | Voluntário |
 
 ## Banco de dados
 
-A estrutura inicial do banco de dados está disponível no arquivo database/schema.sql.
+O banco de dados possui oito tabelas:
 
-Para testar a conexão com o MySQL, é necessário criar o banco de dados, configurar um usuário com as permissões necessárias e preencher as credenciais no arquivo .env.
+- voluntario
+- coordenador
+- animal
+- tratamento
+- doador
+- doacao
+- adotante
+- adocao
+
+Os scripts estão disponíveis na pasta database:
+
+- schema.sql: estrutura do banco de dados.
+- seed.sql: usuários iniciais de demonstração.
 
 ## Segurança
 
-O arquivo .env não é versionado no Git, protegendo senhas e chaves secretas.
+- Senhas armazenadas em formato hash com bcrypt.
+- Autenticação por token JWT.
+- Proteção das rotas de animais.
+- Controle de acesso por perfil.
+- Consultas SQL parametrizadas.
+- Arquivo .env excluído do versionamento Git.
+
+## Funcionalidades implementadas
+
+- Login de voluntários e coordenadores.
+- Logout.
+- Painel principal.
+- Cadastro de animais pelo voluntário.
+- Listagem de animais cadastrados.
+- Contagem de animais.
+- Integração entre frontend, backend e MySQL.
+- Proteção das rotas de animais com JWT.
+- Interface com adaptação para dispositivos móveis.
+
+## Funcionalidades pendentes
+
+- Gerenciamento de voluntários.
+- Cadastro de fotos dos animais.
+- Edição e exclusão de animais.
+- Registro e acompanhamento de tratamentos.
+- Cadastro de doadores e doações.
+- Cadastro de adotantes e adoções.
+- Histórico dos animais.
+- Relatórios gerenciais.
 
 ## Status do projeto
 
-Em desenvolvimento.
-
-A estrutura inicial, a comunicação entre frontend e backend e a integração com o banco de dados foram implementadas. As demais funcionalidades serão desenvolvidas nas próximas etapas do projeto.
+Protótipo funcional com implementação parcial do MVP,
+desenvolvido para fins acadêmicos na disciplina PIE II.
 
 ## Autora
 
